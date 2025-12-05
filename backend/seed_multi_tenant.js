@@ -162,8 +162,12 @@ async function seedMultiTenant() {
   } catch (err) {
     console.error("Seed failed:", err);
   } finally {
-    process.exit();
+    if (require.main === module) process.exit();
   }
 }
 
-seedMultiTenant();
+if (require.main === module) {
+    seedMultiTenant();
+}
+
+module.exports = { seedMultiTenant };

@@ -1,6 +1,7 @@
 import axios from 'axios';
 
-const baseURL = process.env.REACT_APP_API_BASE || 'http://localhost:4000/api';
+// Default to /api for Vercel/Production, or use env var
+const baseURL = process.env.REACT_APP_API_BASE || '/api';
 
 const client = axios.create({ baseURL, timeout: 15000 });
 

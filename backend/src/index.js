@@ -32,30 +32,67 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 4000;
-async function start() {
-  try {
+
+// Initialize DB for Serverless (Vercel)
+let dbInitialized = false;
+const initDb = async () => {
+  if (!dbInitialized) {
     await sequelize.authenticate();
-    logger.info('DB connected');
-    // Sync models in development (in production use migrations)
-    await sequelize.sync(); 
-    // Optional: seed demo data for testing
-    if (process.env.SEED_DEMO === '1') {
-      try {
-        const { runDemoSeed } = require('./seed/demo');
-        await runDemoSeed();
-        logger.info('Demo data seeded');
-      } catch (e) {
-        logger.warn('Demo seed failed', e.message);
-      }
+    await sequelize.sync();
+    // Auto-seed for Vercel/Demo if needed
+    if (process.env.VERCEL || process.env.SEED_ON_START) {
+        try {
+            const { seedMultiTenant } = require('../../seed_multi_tenant');
+            await seedMultiTenant();
+            console.log("Vercel Seed Complete");
+        } catch (e) {
+            console.error("Vercel Seed Failed", e);
+        }
     }
-    app.listen(PORT, () => {
-      logger.info(`Server running on port ${PORT}`);
-    });
-    // Start background cron
-    startTenantSyncCron();
-  } catch (err) {
-    logger.error('Failed to start', err);
-    process.exit(1);
+    dbInitialized = true;
   }
+};
+
+// Wrap app for Vercel
+app.use(async (req, res, next) => {
+    if (process.env.VERCEL) {
+        try {
+            await initDb();
+        } catch (e) {
+            console.error("DB Init Failed", e);
+        }
+    }
+    next();
+});
+
+if (require.main === module) {
+  async function start() {
+    try {
+      await sequelize.authenticate();
+      logger.info('DB connected');
+      // Sync models in development (in production use migrations)
+      await sequelize.sync(); 
+      // Optional: seed demo data for testing
+      if (process.env.SEED_DEMO === '1') {
+        try {
+          const { runDemoSeed } = require('./seed/demo');
+          await runDemoSeed();
+          logger.info('Demo data seeded');
+        } catch (e) {
+          logger.warn('Demo seed failed', e.message);
+        }
+      }
+      app.listen(PORT, () => {
+        logger.info(`Server running on port ${PORT}`);
+      });
+      // Start background cron
+      startTenantSyncCron();
+    } catch (err) {
+      logger.error('Failed to start', err);
+      process.exit(1);
+    }
+  }
+  start();
 }
-start();
+
+module.exports = app;
