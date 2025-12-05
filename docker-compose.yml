@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - USE_SQLITE=1
+      - SQLITE_FILE=/data/prod.sqlite
+      - FRONTEND_URL=http://localhost:3000
+      - SEED_DEMO=1
+    volumes:
+      - sqlite_data:/data
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  sqlite_data:
